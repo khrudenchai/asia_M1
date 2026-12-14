@@ -18,11 +18,16 @@
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!parsed.flashcardMastery) parsed.flashcardMastery = {};
+        return parsed;
+      }
     } catch (e) {}
     return {
       student: null, // { name, room, number }
-      progress: {}   // { [topicId]: { score, total, practiceCorrect, practiceTotal, locked, date } }
+      progress: {},  // { [topicId]: { score, total, practiceCorrect, practiceTotal, locked, date } }
+      flashcardMastery: {} // { [topicId]: number[] }
     };
   }
 
@@ -172,7 +177,7 @@
               ${prog ? `<button type="button" class="btn btn-secondary btn-sm" data-summary="${t.id}">🏆 การ์ดคะแนน</button>` : ''}
             </div>
             <button type="button" class="btn btn-outline btn-sm" data-fc="${t.id}" style="width:100%;">
-              🃏 flash card-ทบทวนเนื้อหา
+              🃏 flash card-ทบทวนเนื้อหา${(state.flashcardMastery[t.id]?.length || 0) > 0 ? ` (จำได้ ${state.flashcardMastery[t.id].length}/${t.flashcards.length})` : ''}
             </button>
           </div>
         </article>
@@ -841,20 +846,50 @@
 
   function openFlashcardModal(topic) {
     const cards = topic.flashcards || [];
+    if (!state.flashcardMastery[topic.id]) {
+      state.flashcardMastery[topic.id] = [];
+    }
     let idx = 0;
     let flipped = false;
     fcTitle.textContent = `${topic.num} ${topic.title}`;
     fcModal.classList.remove('hidden');
 
+    function getMasteredList() {
+      return state.flashcardMastery[topic.id] || [];
+    }
+
+    function syncHubFcButton() {
+      const count = getMasteredList().length;
+      const hubBtn = document.querySelector(`[data-fc="${topic.id}"]`);
+      if (hubBtn) {
+        hubBtn.textContent = `🃏 flash card-ทบทวนเนื้อหา${count > 0 ? ` (จำได้ ${count}/${cards.length})` : ''}`;
+      }
+    }
+
     function drawCard() {
       const c = cards[idx];
+      const mastered = getMasteredList();
+      const isMastered = mastered.includes(idx);
+      const pct = cards.length ? Math.round((mastered.length / cards.length) * 100) : 0;
+      flipped = false;
+
       fcBody.innerHTML = `
+        <div style="background:var(--bg-subtle);padding:10px 14px;border-radius:var(--radius-sm);margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.86rem;font-weight:600;margin-bottom:6px;">
+            <span style="color:var(--success);">✓ จำได้แล้ว/เข้าใจแล้ว: <span id="fc-master-count">${mastered.length}</span> / ${cards.length} ใบ</span>
+            <span id="fc-master-pct" style="color:var(--text-muted);">${pct}%</span>
+          </div>
+          <div style="height:6px;background:#d2d2d7;border-radius:999px;overflow:hidden;">
+            <div id="fc-master-bar" style="height:100%;width:${pct}%;background:var(--success);border-radius:999px;transition:width 0.3s ease;"></div>
+          </div>
+        </div>
+
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span style="font-size:0.85rem;color:var(--text-muted);">การ์ดที่ ${idx + 1} / ${cards.length} (แตะที่การ์ดเพื่อพลิกดูคำตอบ)</span>
-          ${ttsButtonHTML(flipped ? c.back : c.front, 'ฟังเสียง')}
+          ${ttsButtonHTML(c.front, 'ฟังเสียง')}
         </div>
         <div class="fc-scene">
-          <div class="fc-card ${flipped ? 'flipped' : ''}" id="fc-card-el">
+          <div class="fc-card no-transition" id="fc-card-el">
             <div class="fc-face fc-front">
               <span class="pill-tag">คำถาม / หัวข้อ</span>
               <h3 style="font-size:1.25rem;margin-top:8px;">${c.front}</h3>
@@ -865,6 +900,13 @@
             </div>
           </div>
         </div>
+
+        <div style="margin-bottom:12px;">
+          <button type="button" id="fc-master-btn" class="btn ${isMastered ? 'btn-success' : 'btn-outline'} btn-sm" style="width:100%;">
+            ${isMastered ? '✓ จำได้แล้ว/เข้าใจแล้ว (คลิกเพื่อยกเลิก)' : '✓ จำได้แล้ว/เข้าใจแล้ว'}
+          </button>
+        </div>
+
         <div style="display:flex;justify-content:space-between;gap:10px;">
           <button type="button" class="btn btn-secondary btn-sm" id="fc-prev" ${idx === 0 ? 'disabled' : ''}>← ใบก่อนหน้า</button>
           <button type="button" class="btn btn-primary btn-sm" id="fc-flip">🔄 พลิกการ์ด</button>
@@ -873,21 +915,72 @@
       `;
 
       bindTtsButtons(fcBody);
-      fcBody.querySelector('#fc-card-el').addEventListener('click', () => {
+      const cardEl = fcBody.querySelector('#fc-card-el');
+      const ttsBtn = fcBody.querySelector('.tts-btn[data-tts]');
+      const masterBtn = fcBody.querySelector('#fc-master-btn');
+      const countEl = fcBody.querySelector('#fc-master-count');
+      const pctEl = fcBody.querySelector('#fc-master-pct');
+      const barEl = fcBody.querySelector('#fc-master-bar');
+
+      // Re-enable smooth 3D transition after initial front-face paint
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          cardEl.classList.remove('no-transition');
+        });
+      });
+
+      function toggleFlip() {
         window.AsiaAudio.playClickSound();
         flipped = !flipped;
-        drawCard();
+        cardEl.classList.toggle('flipped', flipped);
+        if (ttsBtn) {
+          ttsBtn.dataset.tts = flipped ? c.back : c.front;
+        }
+      }
+
+      masterBtn.addEventListener('click', () => {
+        const list = getMasteredList();
+        const pos = list.indexOf(idx);
+        let nowMastered;
+        if (pos === -1) {
+          list.push(idx);
+          nowMastered = true;
+          const allDone = list.length === cards.length;
+          window.AsiaAudio.playCorrectSound(allDone);
+        } else {
+          list.splice(pos, 1);
+          nowMastered = false;
+          window.AsiaAudio.playClickSound();
+        }
+        state.flashcardMastery[topic.id] = list;
+        saveState();
+        syncHubFcButton();
+
+        const newPct = cards.length ? Math.round((list.length / cards.length) * 100) : 0;
+        countEl.textContent = list.length;
+        pctEl.textContent = `${newPct}%`;
+        barEl.style.width = `${newPct}%`;
+        masterBtn.className = `btn ${nowMastered ? 'btn-success' : 'btn-outline'} btn-sm`;
+        masterBtn.textContent = nowMastered ? '✓ จำได้แล้ว/เข้าใจแล้ว (คลิกเพื่อยกเลิก)' : '✓ จำได้แล้ว/เข้าใจแล้ว';
       });
-      fcBody.querySelector('#fc-flip').addEventListener('click', () => {
-        window.AsiaAudio.playClickSound();
-        flipped = !flipped;
-        drawCard();
-      });
+
+      cardEl.addEventListener('click', toggleFlip);
+      fcBody.querySelector('#fc-flip').addEventListener('click', toggleFlip);
       fcBody.querySelector('#fc-prev').addEventListener('click', () => {
-        if (idx > 0) { window.AsiaAudio.playClickSound(); idx--; flipped = false; drawCard(); }
+        if (idx > 0) {
+          window.AsiaAudio.playClickSound();
+          window.AsiaAudio.stopSpeaking();
+          idx--;
+          drawCard();
+        }
       });
       fcBody.querySelector('#fc-next').addEventListener('click', () => {
-        if (idx < cards.length - 1) { window.AsiaAudio.playClickSound(); idx++; flipped = false; drawCard(); }
+        if (idx < cards.length - 1) {
+          window.AsiaAudio.playClickSound();
+          window.AsiaAudio.stopSpeaking();
+          idx++;
+          drawCard();
+        }
       });
     }
 
