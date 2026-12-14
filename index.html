@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>สังคมศึกษาฯ ส21103 ม.1 — หน่วยการเรียนรู้: ทวีปเอเชีย</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Global Top Floating Bar (Safe-area aware) -->
+  <header id="global-topbar" class="topbar" aria-label="แถบควบคุมหลัก">
+    <div class="topbar-inner">
+      <div class="topbar-brand" id="topbar-brand">
+        <span class="brand-badge">ส21103</span>
+        <span class="brand-title">ทวีปเอเชีย ม.1</span>
+      </div>
+      <div class="topbar-actions">
+        <div id="topbar-student" class="student-pill hidden" title="ข้อมูลผู้เรียน"></div>
+        <button id="sound-toggle-btn" class="icon-btn" type="button" aria-label="เปิดหรือปิดเสียง" title="เปิด/ปิดเสียง">
+          <svg id="sound-icon-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="sound-icon-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="app-shell"></main>
+
+  <!-- Flashcard Modal -->
+  <div id="flashcard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fc-modal-title">
+    <div class="modal-sheet flashcard-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="pill-tag">ทบทวนเนื้อหา</span>
+          <h2 id="fc-modal-title" class="modal-title">Flash Card</h2>
+        </div>
+        <button id="fc-close-btn" class="icon-btn" type="button" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+      <div id="fc-body" class="fc-body"></div>
+    </div>
+  </div>
+
+  <!-- Scripts (Classic order for zero-build & file:// compatibility) -->
+  <script src="js/audio.js"></script>
+  <script src="js/svg-diagrams.js"></script>
+  <script src="js/data-part1.js"></script>
+  <script src="js/data-part2.js"></script>
+  <script src="js/activities.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
