@@ -946,25 +946,40 @@ button, input, select {
 
 .fc-scene {
   perspective: 1000px;
-  margin: 14px 0;
+  margin: 16px 0;
 }
 
 .fc-card {
   width: 100%;
-  min-height: 220px;
+  min-height: 230px;
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+  border-radius: var(--radius-md);
   cursor: pointer;
+  will-change: transform;
+}
+
+.fc-scene:hover .fc-card:not(.flipped) {
+  transform: translateY(-4px);
 }
 
 .fc-card.flipped {
   transform: rotateY(180deg);
 }
 
+.fc-scene:hover .fc-card.flipped {
+  transform: rotateY(180deg) translateY(-4px);
+}
+
+.fc-card.no-transition {
+  transition: none !important;
+}
+
 .fc-face {
   position: absolute;
   inset: 0;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   border-radius: var(--radius-md);
   padding: 24px;
@@ -974,16 +989,25 @@ button, input, select {
   justify-content: center;
   text-align: center;
   border: 1.5px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.3s ease;
+}
+
+.fc-scene:hover .fc-face {
+  box-shadow: 0 16px 36px rgba(0, 113, 227, 0.16);
 }
 
 .fc-front {
   background: linear-gradient(135deg, #f8fafc, #eff6ff);
+  transform: rotateY(0deg);
+  z-index: 2;
 }
 
 .fc-back {
   background: linear-gradient(135deg, #0071e3, #0284c7);
   color: #fff;
   transform: rotateY(180deg);
+  z-index: 1;
 }
 
 .fc-back h3, .fc-back p {
