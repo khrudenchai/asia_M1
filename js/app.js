@@ -122,6 +122,11 @@
               เข้าสู่บทเรียน →
             </button>
           </form>
+
+          <div style="margin-top:18px;padding:12px;background:var(--bg-subtle);border-radius:var(--radius-sm);text-align:center;font-size:0.82rem;color:var(--text-secondary);line-height:1.5;">
+            <div>พัฒนาบทเรียนเชิงโต้ตอบ โดย ครูเด่นชัย ชายทวีป โรงเรียนหนองขุนศรีวิทยา อ.สนม จ.สุรินทร์</div>
+            <div style="margin-top:4px;font-weight:600;color:var(--accent);">Powered by Google AI Studio</div>
+          </div>
         </div>
       </section>
     `;
@@ -482,6 +487,9 @@
         });
       } else if (q.type === 'mcq') {
         sessionPracticeTotal++;
+        const shuffledOpts = q.options.map((opt, oi) => ({ text: opt, isCorrect: oi === q.answer }))
+          .sort(() => Math.random() - 0.5);
+
         box.innerHTML = `
           <div class="question-header">
             <div>
@@ -491,10 +499,10 @@
             ${ttsButtonHTML(q.prompt, 'ฟังโจทย์')}
           </div>
           <div class="options-area">
-            ${q.options.map((opt, oi) => `
+            ${shuffledOpts.map((opt) => `
               <div class="option-row">
-                <button type="button" class="option-btn" data-oi="${oi}">${opt}</button>
-                ${ttsButtonHTML(opt, 'ฟัง')}
+                <button type="button" class="option-btn" data-correct="${opt.isCorrect}">${opt.text}</button>
+                ${ttsButtonHTML(opt.text, 'ฟัง')}
               </div>
             `).join('')}
           </div>
@@ -505,9 +513,9 @@
           btn.addEventListener('click', () => {
             if (answered) return;
             answered = true;
-            const chosen = Number(btn.dataset.oi);
+            const isCorrect = btn.dataset.correct === 'true';
             const fb = box.querySelector(`#fb-${qIdx}`);
-            if (chosen === q.answer) {
+            if (isCorrect) {
               btn.classList.add('correct');
               sessionPracticeCorrect++;
               window.AsiaAudio.playCorrectSound(true);
@@ -515,7 +523,9 @@
               fb.textContent = `✓ ถูกต้อง! ${q.explain}`;
             } else {
               btn.classList.add('wrong');
-              box.querySelector(`.option-btn[data-oi="${q.answer}"]`).classList.add('correct');
+              box.querySelectorAll('.option-btn').forEach((b) => {
+                if (b.dataset.correct === 'true') b.classList.add('correct');
+              });
               window.AsiaAudio.playWrongSound();
               fb.className = 'feedback-banner err';
               fb.textContent = `ยังไม่ถูก — ${q.explain}`;
@@ -692,7 +702,7 @@
       return;
     }
 
-    const questions = currentTopic.postTest;
+    const questions = [...currentTopic.postTest].sort(() => Math.random() - 0.5);
     let qIdx = 0;
     let score = 0;
 
@@ -718,6 +728,9 @@
       }
 
       const item = questions[qIdx];
+      const shuffledOpts = item.options.map((opt, oi) => ({ text: opt, isCorrect: oi === item.answer }))
+        .sort(() => Math.random() - 0.5);
+
       appEl.innerHTML = `
         <div class="apple-card animate-in" style="max-width:740px;margin:0 auto;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -734,10 +747,10 @@
           </div>
 
           <div class="options-area" id="pt-opts">
-            ${item.options.map((opt, oi) => `
+            ${shuffledOpts.map((opt, oi) => `
               <div class="option-row">
-                <button type="button" class="option-btn" data-oi="${oi}"><strong>${['ก.', 'ข.', 'ค.', 'ง.'][oi]}</strong> ${opt}</button>
-                ${ttsButtonHTML(opt, 'ฟัง')}
+                <button type="button" class="option-btn" data-correct="${opt.isCorrect}"><strong>${['ก.', 'ข.', 'ค.', 'ง.'][oi]}</strong> ${opt.text}</button>
+                ${ttsButtonHTML(opt.text, 'ฟัง')}
               </div>
             `).join('')}
           </div>
@@ -752,9 +765,9 @@
         btn.addEventListener('click', () => {
           if (lockedChoice) return;
           lockedChoice = true;
-          const chosen = Number(btn.dataset.oi);
+          const isCorrect = btn.dataset.correct === 'true';
           const fb = document.getElementById('pt-fb');
-          if (chosen === item.answer) {
+          if (isCorrect) {
             score++;
             btn.classList.add('correct');
             window.AsiaAudio.playCorrectSound(true);
@@ -762,10 +775,13 @@
             fb.textContent = '✓ ถูกต้อง! เก่งมาก';
           } else {
             btn.classList.add('wrong');
-            appEl.querySelector(`#pt-opts .option-btn[data-oi="${item.answer}"]`).classList.add('correct');
+            appEl.querySelectorAll('#pt-opts .option-btn').forEach((b) => {
+              if (b.dataset.correct === 'true') b.classList.add('correct');
+            });
             window.AsiaAudio.playWrongSound();
             fb.className = 'feedback-banner err';
-            fb.textContent = `ยังไม่ถูก — คำตอบที่ถูกต้องคือข้อ ${['ก.', 'ข.', 'ค.', 'ง.'][item.answer]}`;
+            const correctBtn = Array.from(appEl.querySelectorAll('#pt-opts .option-btn')).find(b => b.dataset.correct === 'true');
+            fb.textContent = `ยังไม่ถูก — คำตอบที่ถูกต้องคือ ${correctBtn ? correctBtn.textContent.slice(0, 3) : ''}`;
           }
           fb.classList.remove('hidden');
           qIdx++;

@@ -559,12 +559,17 @@
      1.6 Cultural Diversity Virtual Exhibition & Roleplay
      --------------------------------------------------------- */
   function renderCultureExpo(stage, onComplete) {
+    const rawOpts = [
+      { text: 'ก. สั่งข้าวขาหมูและสเต๊กเนื้อวัวชุดเดียวกันให้ทุกคนรับประทาน', ok: false },
+      { text: 'ข. จัดอาหารฮาลาลสำหรับเพื่อนมุสลิม อาหารมังสวิรัติ/ไม่มีเนื้อวัวสำหรับเพื่อนฮินดู และพูดคุยแลกเปลี่ยนวัฒนธรรมด้วยความเคารพ', ok: true },
+      { text: 'ค. แยกเพื่อนต่างศาสนาไปนั่งรับประทานอีกห้องหนึ่งเพื่อไม่ต้องปรับตัว', ok: false }
+    ];
+    const shuffledOpts = [...rawOpts].sort(() => Math.random() - 0.5);
+
     stage.innerHTML = `
       <p><strong>บทบาทสมมติ (Roleplay Scenario):</strong> โรงเรียนจัดงานสัปดาห์วัฒนธรรมเอเชีย มีเพื่อนนักเรียนแลกเปลี่ยนจากอินโดนีเซีย (มุสลิม) อินเดีย (ฮินดู) และญี่ปุ่น (พุทธ-ชินโต) มาร่วมรับประทานอาหารกลางวัน นักเรียนควรจัดเตรียมเมนูและปฏิบัติตนอย่างไร?</p>
       <div class="options-area" id="cult-opts">
-        <button type="button" class="option-btn" data-ok="false">ก. สั่งข้าวขาหมูและสเต๊กเนื้อวัวชุดเดียวกันให้ทุกคนรับประทาน</button>
-        <button type="button" class="option-btn" data-ok="true">ข. จัดอาหารฮาลาลสำหรับเพื่อนมุสลิม อาหารมังสวิรัติ/ไม่มีเนื้อวัวสำหรับเพื่อนฮินดู และพูดคุยแลกเปลี่ยนวัฒนธรรมด้วยความเคารพ</button>
-        <button type="button" class="option-btn" data-ok="false">ค. แยกเพื่อนต่างศาสนาไปนั่งรับประทานอีกห้องหนึ่งเพื่อไม่ต้องปรับตัว</button>
+        ${shuffledOpts.map((o) => `<button type="button" class="option-btn" data-ok="${o.ok}">${o.text}</button>`).join('')}
       </div>
       <div id="cult-fb" class="feedback-banner hidden"></div>
     `;
@@ -580,6 +585,9 @@
           onComplete();
         } else {
           btn.classList.add('wrong');
+          stage.querySelectorAll('#cult-opts .option-btn').forEach((b) => {
+            if (b.dataset.ok === 'true') b.classList.add('correct');
+          });
           AsiaAudio.playWrongSound();
           fb.className = 'feedback-banner err';
           fb.textContent = 'ลองคิดใหม่นะ: ชาวมุสลิมงดเนื้อหมู (ทานอาหารฮาลาล) และชาวฮินดูเคารพโคจึงงดเนื้อวัว การใส่ใจความแตกต่างจะช่วยสร้างมิตรภาพที่ดี';
@@ -614,12 +622,15 @@
         return;
       }
       const sc = cfg.scenarios[idx];
+      const shuffledOpts = sc.opts.map((o, i) => ({ text: o, isCorrect: i === sc.ok }))
+        .sort(() => Math.random() - 0.5);
+
       stage.innerHTML = `
         <p>${cfg.intro}</p>
         <div class="question-box">
           <div class="question-prompt">${sc.q}</div>
           <div class="options-area" style="margin-top:10px;">
-            ${sc.opts.map((o, i) => `<button type="button" class="option-btn" data-idx="${i}">${o}</button>`).join('')}
+            ${shuffledOpts.map((o) => `<button type="button" class="option-btn" data-correct="${o.isCorrect}">${o.text}</button>`).join('')}
           </div>
           <div id="sim-fb" class="feedback-banner hidden"></div>
         </div>
@@ -627,8 +638,8 @@
       const fb = stage.querySelector('#sim-fb');
       stage.querySelectorAll('.option-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const chosen = Number(btn.dataset.idx);
-          if (chosen === sc.ok) {
+          const isCorrect = btn.dataset.correct === 'true';
+          if (isCorrect) {
             btn.classList.add('correct');
             AsiaAudio.playCorrectSound(true);
             fb.className = 'feedback-banner ok';
@@ -638,6 +649,9 @@
             setTimeout(renderStep, 900);
           } else {
             btn.classList.add('wrong');
+            stage.querySelectorAll('.option-btn').forEach((b) => {
+              if (b.dataset.correct === 'true') b.classList.add('correct');
+            });
             AsiaAudio.playWrongSound();
             fb.className = 'feedback-banner err';
             fb.textContent = `ยังไม่เหมาะสม — คำแนะนำ: ${sc.hint}`;
@@ -653,6 +667,12 @@
      2.3 Monsoon & Agricultural Calendar Planner (South Asia)
      --------------------------------------------------------- */
   function renderMonsoonPlanner(stage, onComplete) {
+    const rawOpts = [
+      { text: 'ลมมรสุมตะวันตกเฉียงใต้ (พัดความชื้นจากมหาสมุทรอินเดีย ฝนตกชุก)', ok: true },
+      { text: 'ลมมรสุมตะวันออกเฉียงเหนือ (ลมพัดจากแผ่นดิน อากาศแห้งแล้ง)', ok: false }
+    ];
+    const shuffledOpts = [...rawOpts].sort(() => Math.random() - 0.5);
+
     stage.innerHTML = `
       <p>วางแผนปฏิทินการเพาะปลูกในลุ่มน้ำคงคา (เอเชียใต้) ตามฤดูกาลลมมรสุม:</p>
       <div class="tabs-nav" style="margin-bottom:12px;">
@@ -663,8 +683,7 @@
       <div class="question-box">
         <div class="question-prompt">ภารกิจ: เกษตรกรในลุ่มน้ำคงคาควรเลือกปลูก "ข้าวเจ้าและปอกระเจา" (พืชต้องการน้ำมาก) ในช่วงลมมรสุมใด?</div>
         <div class="options-area" style="margin-top:10px;">
-          <button type="button" class="option-btn" data-ok="true">ลมมรสุมตะวันตกเฉียงใต้ (พัดความชื้นจากมหาสมุทรอินเดีย ฝนตกชุก)</button>
-          <button type="button" class="option-btn" data-ok="false">ลมมรสุมตะวันออกเฉียงเหนือ (ลมพัดจากแผ่นดิน อากาศแห้งแล้ง)</button>
+          ${shuffledOpts.map((o) => `<button type="button" class="option-btn" data-ok="${o.ok}">${o.text}</button>`).join('')}
         </div>
         <div id="mon-fb" class="feedback-banner hidden"></div>
       </div>
@@ -696,6 +715,9 @@
           onComplete();
         } else {
           b.classList.add('wrong');
+          stage.querySelectorAll('.option-btn').forEach((btn) => {
+            if (btn.dataset.ok === 'true') btn.classList.add('correct');
+          });
           AsiaAudio.playWrongSound();
           fb.className = 'feedback-banner err';
           fb.textContent = 'ยังไม่ถูก ลมมรสุมตะวันออกเฉียงเหนือพัดออกจากแผ่นดินจึงแห้งแล้ง';
