@@ -53,6 +53,21 @@
     </div>
   </div>
 
+  <!-- Fullscreen Image Modal -->
+  <div id="img-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="img-modal-title">
+    <div class="modal-sheet" style="max-width:92vw;max-height:92vh;display:flex;flex-direction:column;align-items:center;background:#1d1d1f;color:#fff;padding:20px;border-radius:24px;">
+      <div class="modal-header" style="width:100%;border-bottom:1px solid rgba(255,255,255,0.14);padding-bottom:10px;margin-bottom:10px;">
+        <div>
+          <h2 id="img-modal-title" class="modal-title" style="color:#fff;font-size:1.1rem;">ภาพสถานที่</h2>
+        </div>
+        <button id="img-close-btn" class="icon-btn muted" type="button" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+      <div style="overflow:auto;display:flex;justify-content:center;align-items:center;flex:1;width:100%;">
+        <img id="img-modal-src" src="" alt="Full view" style="max-width:100%;max-height:72vh;object-fit:contain;border-radius:12px;" />
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts (Classic order for zero-build & file:// compatibility) -->
   <script src="js/audio.js"></script>
   <script src="js/svg-diagrams.js"></script>

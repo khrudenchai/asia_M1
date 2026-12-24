@@ -350,13 +350,43 @@
         </div>
       `;
 
+      const questionsList = step.questions || [];
+      const completedQs = new Set();
+
+      function updateNextButtonState() {
+        const nextBtn = document.getElementById('next-step-btn');
+        if (!nextBtn) return;
+        if (questionsList.length === 0 || completedQs.size === questionsList.length) {
+          nextBtn.disabled = false;
+          nextBtn.style.opacity = '1';
+          nextBtn.style.cursor = 'pointer';
+          nextBtn.title = '';
+        } else {
+          nextBtn.disabled = true;
+          nextBtn.style.opacity = '0.55';
+          nextBtn.style.cursor = 'not-allowed';
+          nextBtn.title = `กรุณาทำกิจกรรมฝึกทักษะระหว่างเรียนให้ครบทุกข้อก่อน (${completedQs.size}/${questionsList.length})`;
+        }
+      }
+
       if (step.widget) {
         renderWidget(document.getElementById('widget-host'), step.widget);
       }
-      renderInlineQuestions(document.getElementById('questions-host'), step.questions || []);
+      renderInlineQuestions(document.getElementById('questions-host'), questionsList, (qIdx) => {
+        completedQs.add(qIdx);
+        updateNextButtonState();
+      });
 
       nextWrap.innerHTML = `<button type="button" id="next-step-btn" class="btn btn-primary">${currentStepIdx === currentTopic.steps.length - 1 ? 'ไปทำกิจกรรมเชิงโต้ตอบ →' : 'ขั้นตอนถัดไป →'}</button>`;
+      
+      updateNextButtonState();
+
       document.getElementById('next-step-btn').addEventListener('click', () => {
+        if (completedQs.size < questionsList.length) {
+          window.AsiaAudio.playWrongSound();
+          alert(`กรุณาตอบคำถามฝึกทักษะระหว่างเรียนให้ครบทุกข้อก่อน (ทำไปแล้ว ${completedQs.size}/${questionsList.length} ข้อ)`);
+          return;
+        }
         window.AsiaAudio.playClickSound();
         currentStepIdx++;
         renderLessonStep();
@@ -411,6 +441,14 @@
           body.classList.toggle('hidden');
         });
       });
+      container.querySelectorAll('.plain-img-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          window.AsiaAudio.playClickSound();
+          const src = card.dataset.fullsrc;
+          const caption = card.dataset.caption;
+          openImageModal(src, caption);
+        });
+      });
     } else if (widget.type === 'tabs') {
       let activeIdx = 0;
       const render = () => {
@@ -456,6 +494,15 @@
           window.AsiaAudio.playClickSound();
           if (slideIdx < widget.slides.length - 1) { slideIdx++; render(); }
         });
+
+        container.querySelectorAll('.plain-img-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            window.AsiaAudio.playClickSound();
+            const src = card.dataset.fullsrc;
+            const caption = card.dataset.caption;
+            openImageModal(src, caption);
+          });
+        });
       };
       render();
     }
@@ -464,7 +511,7 @@
   /* =========================================================
      INLINE MIXED PRACTICE QUESTIONS (with TTS on Q & Options)
      ========================================================= */
-  function renderInlineQuestions(container, questions) {
+  function renderInlineQuestions(container, questions, onAnswered) {
     questions.forEach((q, qIdx) => {
       const box = document.createElement('div');
       box.className = 'question-box';
@@ -484,6 +531,7 @@
         box.querySelector(`#think-btn-${qIdx}`).addEventListener('click', () => {
           window.AsiaAudio.playClickSound();
           box.querySelector(`#think-ans-${qIdx}`).classList.remove('hidden');
+          if (typeof onAnswered === 'function') onAnswered(qIdx);
         });
       } else if (q.type === 'mcq') {
         sessionPracticeTotal++;
@@ -531,6 +579,7 @@
               fb.textContent = `ยังไม่ถูก — ${q.explain}`;
             }
             fb.classList.remove('hidden');
+            if (typeof onAnswered === 'function') onAnswered(qIdx);
           });
         });
       } else if (q.type === 'tf') {
@@ -569,6 +618,7 @@
               fb.textContent = `ยังไม่ถูก — ${q.explain}`;
             }
             fb.classList.remove('hidden');
+            if (typeof onAnswered === 'function') onAnswered(qIdx);
           });
         });
       } else if (q.type === 'fill') {
@@ -599,6 +649,7 @@
               window.AsiaAudio.playCorrectSound(true);
               fb.className = 'feedback-banner ok';
               fb.textContent = `✓ ถูกต้อง! "${q.answer}" — ${q.explain}`;
+              if (typeof onAnswered === 'function') onAnswered(qIdx);
             } else {
               btn.classList.add('used');
               window.AsiaAudio.playWrongSound();
@@ -661,6 +712,7 @@
                   fb.className = 'feedback-banner ok';
                   fb.textContent = '✓ จับคู่ถูกต้องครบทุกข้อแล้ว!';
                   fb.classList.remove('hidden');
+                  if (typeof onAnswered === 'function') onAnswered(qIdx);
                 }
                 redrawMatch();
               } else {
@@ -1001,6 +1053,34 @@
     }
 
     drawCard();
+  }
+
+  /* =========================================================
+     7. FULLSCREEN IMAGE LIGHTBOX MODAL
+     ========================================================= */
+  const imgModal = document.getElementById('img-modal');
+  const imgModalSrc = document.getElementById('img-modal-src');
+  const imgModalTitle = document.getElementById('img-modal-title');
+  const imgCloseBtn = document.getElementById('img-close-btn');
+
+  if (imgCloseBtn) {
+    imgCloseBtn.addEventListener('click', () => {
+      imgModal.classList.add('hidden');
+    });
+  }
+  if (imgModal) {
+    imgModal.addEventListener('click', (e) => {
+      if (e.target === imgModal) {
+        imgModal.classList.add('hidden');
+      }
+    });
+  }
+
+  function openImageModal(src, caption) {
+    if (!imgModal) return;
+    imgModalSrc.src = src;
+    imgModalTitle.textContent = caption || 'ภาพสถานที่';
+    imgModal.classList.remove('hidden');
   }
 
   // Boot
